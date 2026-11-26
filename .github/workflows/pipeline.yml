@@ -1,0 +1,78 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  # 1. Test Job
+  test:
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies & run tests
+        run: |
+          pip install pytest pytest-cov
+          pytest --cov=src --cov-report=xml:coverage.xml
+      - name: Upload coverage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage.xml
+
+  # 2. SonarQube Quality Gate Job (Waits for Quality Gate & fails if gate fails)
+  sonarqube:
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-report
+      - name: SonarQube Scan
+        uses: sonarsource/sonarqube-scan-action@master
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+        with:
+          args: >
+            -Dsonar.projectKey=sandbox-github
+            -Dsonar.qualitygate.wait=true
+
+  # 3. Build Job
+  build:
+    needs: sonarqube
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: |
+          docker build -t sandbox-service:${{ github.sha }} .
+
+  # 4. Push Job
+  push:
+    needs: build
+    runs-on: self-hosted
+    steps:
+      - name: Push Docker image
+        run: |
+          echo "Simulating push to registry..."
+
+  # 5. Deploy Job
+  deploy:
+    needs: push
+    runs-on: self-hosted
+    environment: QA
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Deploy Script
+        run: |
+          python deploy.py

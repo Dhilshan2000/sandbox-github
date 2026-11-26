@@ -1,0 +1,75 @@
+stages:
+  - test
+  - sonarqube
+  - build
+  - push
+  - deploy
+
+variables:
+  SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+  GIT_DEPTH: "0"
+
+# 1. Test Stage
+test_job:
+  stage: test
+  image: python:3.12-slim
+  script:
+    - pip install pytest pytest-cov
+    - pytest --cov=src --cov-report=xml:coverage.xml
+  artifacts:
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage.xml
+    paths:
+      - coverage.xml
+
+# 2. SonarQube Stage (Waits for Quality Gate & fails pipeline if gate fails)
+sonarqube_job:
+  stage: sonarqube
+  image:
+    name: sonarsource/sonar-scanner-cli:latest
+    entrypoint: [""]
+  cache:
+    key: "${CI_JOB_NAME}"
+    paths:
+      - .sonar/cache
+  script:
+    - sonar-scanner
+      -Dsonar.host.url="${SONAR_HOST_URL}"
+      -Dsonar.token="${SONAR_TOKEN}"
+      -Dsonar.projectKey="sandbox-gitlab"
+      -Dsonar.qualitygate.wait=true
+  dependencies:
+    - test_job
+  only:
+    - main
+
+# 3. Build Stage
+build_job:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  script:
+    - docker build -t sandbox-service:${CI_COMMIT_SHA} .
+
+# 4. Push Stage
+push_job:
+  stage: push
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
+  script:
+    - echo "Pushing image to registry..."
+    # Can be made to fail on purpose by setting wrong credentials in CI settings
+    - echo ${CI_REGISTRY_PASSWORD} | docker login -u ${CI_REGISTRY_USER} --password-stdin ${CI_REGISTRY} || true
+
+# 5. Deploy Stage
+deploy_job:
+  stage: deploy
+  image: python:3.12-slim
+  script:
+    - python deploy.py
+  environment:
+    name: QA
