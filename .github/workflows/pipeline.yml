@@ -11,14 +11,10 @@ jobs:
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - name: Install dependencies & run tests
         run: |
-          pip install pytest pytest-cov
-          pytest --cov=src --cov-report=xml:coverage.xml
+          python -m pip install --quiet pytest pytest-cov
+          python -m pytest --cov=src --cov-report=xml:coverage.xml
       - name: Upload coverage artifact
         uses: actions/upload-artifact@v4
         with:
@@ -38,14 +34,11 @@ jobs:
         with:
           name: coverage-report
       - name: SonarQube Scan
-        uses: sonarsource/sonarqube-scan-action@master
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
-        with:
-          args: >
-            -Dsonar.projectKey=sandbox-github
-            -Dsonar.qualitygate.wait=true
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/usr/src" -e SONAR_HOST_URL="http://host.docker.internal:9000" -e SONAR_TOKEN="${{ secrets.SONAR_TOKEN }}" sonarsource/sonar-scanner-cli -Dsonar.projectKey=sandbox-github -Dsonar.qualitygate.wait=true
 
   # 3. Build Job
   build:
