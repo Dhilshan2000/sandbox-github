@@ -52,6 +52,8 @@ sonarqube_job:
       -Dsonar.qualitygate.wait=true
   dependencies:
     - test_job
+  needs:
+    - test_job
   only:
     - main
 
