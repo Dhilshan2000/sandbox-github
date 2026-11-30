@@ -39,6 +39,7 @@ sonarqube_job:
       -Dsonar.host.url="${SONAR_HOST_URL}"
       -Dsonar.token="${SONAR_TOKEN}"
       -Dsonar.projectKey="sandbox-gitlab"
+      -Dsonar.projectName="Sandbox GitLab"
       -Dsonar.qualitygate.wait=true
   dependencies:
     - test_job
