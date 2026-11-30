@@ -6,6 +6,16 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Runner Timeout Test Job
+  runner_timeout:
+    runs-on: self-hosted
+    timeout-minutes: 1
+    steps:
+      - name: Trigger runner timeout
+        run: |
+          echo "Simulating long-running task to trigger runner timeout..."
+          Start-Sleep -Seconds 90
+
   # 1. Test Job
   test:
     runs-on: self-hosted
