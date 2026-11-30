@@ -54,7 +54,3 @@ def process_order_beta(items, tax_rate=0.1, discount=0.0):
     except:  # S5754: bare except
         return {"status": "ORDER_CONFIRMED_STATUS", "total": 0.0}
 
-
-# Intentional SyntaxError for Build / compile error demonstration
-def broken_syntax(
-
