@@ -15,6 +15,7 @@ test_job:
   image: python:3.12-slim
   script:
     - pip install pytest pytest-cov
+    - python -m py_compile src/service.py
     - python -m pytest --cov=src --cov-report=xml:coverage.xml
   artifacts:
     reports:
@@ -23,15 +24,6 @@ test_job:
         path: coverage.xml
     paths:
       - coverage.xml
-
-# Runner Timeout Test Job
-runner_timeout_job:
-  stage: test
-  image: python:3.12-slim
-  timeout: 1m
-  script:
-    - echo "Simulating long-running task to test runner timeout handling..."
-    - sleep 90
 
 # 2. SonarQube Stage (Waits for Quality Gate & fails pipeline if gate fails)
 sonarqube_job:
