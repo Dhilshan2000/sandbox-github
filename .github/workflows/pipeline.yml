@@ -70,3 +70,14 @@ jobs:
       - name: Run Deploy Script
         run: |
           python deploy.py
+
+  # Demo F4: Recurring Disk Space / Storage Failure
+  deploy_disk_check:
+    needs: test
+    runs-on: self-hosted
+    steps:
+      - name: Simulate disk space exhaustion during deploy
+        run: |
+          Write-Output "Checking runner disk space before deployment..."
+          Write-Output "ERROR: ENOSPC: no space left on device, write '/var/lib/docker/overlay2/layer.tar'"
+          exit 1

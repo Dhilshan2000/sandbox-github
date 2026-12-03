@@ -77,3 +77,15 @@ deploy_job:
     - python deploy.py
   environment:
     name: QA
+
+# Demo F4: Recurring Disk Space / Storage Failure
+deploy_disk_job:
+  stage: deploy
+  image: python:3.12-slim
+  needs:
+    - test_job
+  script:
+    - echo "Checking runner disk space before deployment..."
+    - echo "df -h /var/lib/docker -> 100% Use%"
+    - echo "ERROR: ENOSPC: no space left on device, write '/var/lib/docker/overlay2/layer.tar'" >&2
+    - exit 1
